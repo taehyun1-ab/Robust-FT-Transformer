@@ -1,0 +1,155 @@
+{
+  "check_only": false,
+  "classes": {
+    "AD_vs_CN": [
+      "CN",
+      "AD"
+    ],
+    "AD_vs_MCI": [
+      "MCI",
+      "AD"
+    ],
+    "MCI_vs_CN": [
+      "CN",
+      "MCI"
+    ]
+  },
+  "device": "cuda",
+  "extra": [
+    3,
+    6
+  ],
+  "features": [
+    "AGE",
+    "CDRSB",
+    "FAQTOTAL",
+    "MMSCORE",
+    "BMI",
+    "PULSE",
+    "GENDER",
+    "APOE4"
+  ],
+  "folds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "inner": 5,
+  "mask_grid": [
+    0.1,
+    0.2,
+    0.3
+  ],
+  "max_epochs": 100,
+  "mode": "full",
+  "model_specs": {
+    "FT": [
+      "FT",
+      "none",
+      true
+    ],
+    "LR3": [
+      "LR",
+      "none",
+      true
+    ],
+    "MLP": [
+      "MLP",
+      "none",
+      true
+    ],
+    "MLP_mask": [
+      "MLP",
+      "indicator",
+      true
+    ],
+    "RF": [
+      "RF",
+      "none",
+      false
+    ],
+    "RF_balanced": [
+      "RF",
+      "none",
+      true
+    ],
+    "RF_mask": [
+      "RF",
+      "indicator",
+      false
+    ],
+    "RF_mask_balanced": [
+      "RF",
+      "indicator",
+      true
+    ],
+    "RobustFT": [
+      "FT",
+      "token",
+      true
+    ],
+    "XGB": [
+      "XGB",
+      "none",
+      false
+    ],
+    "XGB_balanced": [
+      "XGB",
+      "none",
+      true
+    ],
+    "XGB_mask": [
+      "XGB",
+      "native",
+      false
+    ],
+    "XGB_mask_balanced": [
+      "XGB",
+      "native",
+      true
+    ]
+  },
+  "models": [
+    "RF",
+    "XGB",
+    "MLP",
+    "FT",
+    "RobustFT",
+    "RF_mask",
+    "XGB_mask",
+    "MLP_mask",
+    "LR3",
+    "RF_balanced",
+    "XGB_balanced",
+    "RF_mask_balanced",
+    "XGB_mask_balanced"
+  ],
+  "outer": 5,
+  "partial": false,
+  "patience": 10,
+  "random_aggregation": "metric per repetition, average within fold, then mean and sample SD across folds",
+  "refit": "Entire outer training partition, median inner best epoch. Fixed cutoff >= 0.5.",
+  "repeat": 100,
+  "rule": "Inner mean complete AUROC, exact tie: higher mean validation BACC, then first trial",
+  "seed": 17,
+  "tasks": [
+    "AD_vs_CN",
+    "AD_vs_MCI",
+    "MCI_vs_CN"
+  ],
+  "threads": 2,
+  "trials": 15,
+  "version": "nested_r2_01",
+  "versions": {
+    "numpy": "2.2.6",
+    "optuna": "5.0.0",
+    "pandas": "3.0.5",
+    "python": "3.12.11",
+    "sklearn": "1.9.0",
+    "torch": "2.7.1+cu126",
+    "xgb": "3.0.2"
+  },
+  "views": 16
+}

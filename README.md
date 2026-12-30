@@ -1,594 +1,105 @@
-# Robust Clinical Tabular Prediction of Alzheimer's Disease Using Feature-Token Masking
+# Robust Classification of Cognitive Status with Missing Clinical Features
 
-Code for evaluating the robustness of Transformer-based clinical tabular prediction under missing-feature conditions.
+This research code accompanies the second revision. It compares three binary clinical tasks in ADNI. It is a reconstruction from the archived analysis cells. Full CUDA retraining and numerical equivalence of the entire workflow remain unverified.
 
-## Overview
+## Run a small example first
 
-This repository contains the experimental code and aggregate results for the study:
-
-**Robust Clinical Tabular Prediction of Alzheimer's Disease Using Feature-Token Masking Under Missing Feature Conditions**
-
-The study investigates whether random feature-token masking during training improves the robustness of Transformer-based clinical tabular models when one or more clinical variables are unavailable during inference.
-
-The proposed robust Feature Tokenizer Transformer (FT-Transformer) represents each clinical variable as an individual feature token. During training, randomly selected feature tokens are replaced with a learnable mask token. This masking-aware training strategy is intended to improve prediction stability under incomplete-input conditions.
-
-The experiments include:
-
-- complete-input classification
-- random one-feature masking
-- random two-feature masking
-- masking-probability analysis
-- single-feature ablation
-- SHAP-based interpretation
-- CLS-to-feature attention analysis
-
-## Prediction Tasks
-
-The models were evaluated on three binary classification tasks:
-
-- AD vs. CN
-- AD vs. MCI
-- MCI vs. CN
-
-The positive class was defined as:
-
-- AD for AD vs. CN
-- AD for AD vs. MCI
-- MCI for MCI vs. CN
-
-## Clinical Variables
-
-Eight baseline clinical variables were used:
-
-- `AGE`
-- `CDRSB`
-- `FAQTOTAL`
-- `MMSCORE`
-- `BMI`
-- `PULSE`
-- `GENDER`
-- `APOE4`
-
-The diagnostic label column is:
-
-- `DIAGNOSIS`
-
-Only baseline records were used. Early mild cognitive impairment and late mild cognitive impairment were combined into a single MCI group.
-
-Samples with missing values in any of the eight selected clinical variables were excluded before model training and evaluation. No missing-value imputation was performed in the reported experiments.
-
-## Compared Models
-
-Five models were evaluated:
-
-- Random Forest
-- XGBoost
-- Multilayer Perceptron
-- Standard FT-Transformer
-- Robust FT-Transformer
-
-The robust FT-Transformer applies random feature-token masking during training. The final masking probability used in the main experiments was `p = 0.2`.
-
-## Repository Structure
-
-```text
-.
-├── README.md
-├── requirements.txt
-├── LICENSE
-├── .gitignore
-├── data/
-│   ├── README_data.md
-│   └── sample/
-│       └── synthetic_clinical_sample.csv
-├── figures/
-│   ├── Fig1_model_architecture.png
-│   ├── Fig2a_shap_AD_vs_CN.png
-│   ├── Fig2b_shap_AD_vs_MCI.png
-│   ├── Fig2c_shap_MCI_vs_CN.png
-│   └── Fig3_attention_heatmaps.png
-├── results/
-│   ├── README_results.md
-│   ├── Table1_subject_counts.csv
-│   ├── Table2_complete_input_results.csv
-│   ├── Table3_random_masking_results.csv
-│   ├── Table4_single_feature_ablation.csv
-│   └── supplementary/
-└── src/
-    ├── __init__.py
-    ├── config.py
-    ├── data_utils.py
-    ├── models.py
-    ├── train_utils.py
-    ├── main_experiment.py
-    ├── random_masking.py
-    ├── masking_probability_analysis.py
-    ├── feature_ablation.py
-    ├── interpretability.py
-    └── test_sample_data.py
-```
-
-The unused `src/models/` directory should be removed if it is empty, because the model definitions are stored in `src/models.py`.
-
-## Installation
-
-Install the required Python packages using:
+Use Python 3.12 from the project root. No ADNI access, GPU, credentials or pretrained models are needed for this example.
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+python run_demo.py
 ```
 
-The main dependencies include:
+The example generates 100 fictional records per diagnosis (CN, MCI and AD) from invented overlapping distributions. It refreshes [the sample CSV](examples/synthetic.csv) and writes 99 aggregate rows to `.synthetic/metrics.csv`. No patient data were used to construct the example. The first group in each task name is the positive class.
 
-- NumPy
-- pandas
-- scikit-learn
-- PyTorch
-- XGBoost
-- SHAP
-- matplotlib
+The example reuses the study model classes, training functions and scoring code. It runs all three tasks with five outer folds, fixed small models, eight neural epochs, five random-mask repetitions and a fixed 0.2 masking probability during masked training. Each task has nine complete-input results including LR3, plus six simulated conditions for each of four masked models. It skips tuning, clinical inference and figures. Its scores are for testing only.
 
-## Data Availability
+## Reproduce the study
 
-The clinical data used in this study were obtained from the Alzheimer's Disease Neuroimaging Initiative (ADNI).
+Read [the source audit](docs/AUDIT.md) before using the study pipeline. The historical split check needs the locally held, ordered complete-case file. The two raw input tables alone establish a candidate cohort but do not establish historical row order or every historical BMI value.
 
-Due to the ADNI data-use agreement, raw participant-level data are not distributed through this repository. Qualified investigators must request access through the official ADNI data-access procedure.
+## Layout and environment
 
-**No real participant-level ADNI data are included in this repository.**
+- `src/` contains cohort preparation, model classes, training helpers, experiment-specific fitting and inference, statistics, plots and table aggregation.
+- `scripts/` supplies ordered entry points. Run each as a module in a fresh process from this directory.
+- `configs/analysis_settings.json` records the full nested run. It is a reference, not a mutable override. The source controls the protocol.
+- `tests/` uses generated data. [Fold counts](docs/fold_counts.csv) contain only aggregate checks.
 
-This repository provides:
-
-- model implementations
-- fold-specific preprocessing procedures
-- model training and evaluation code
-- missing-feature robustness analysis
-- masking-probability analysis
-- single-feature ablation analysis
-- model interpretation analysis
-- synthetic sample data for code verification
-- aggregate manuscript-level results
-
-## Synthetic Sample Data
-
-The repository contains a synthetic CSV file illustrating the expected input format:
-
-```text
-data/sample/synthetic_clinical_sample.csv
-```
-
-The file contains 200 artificially generated records and does not contain real ADNI participant data.
-
-The synthetic data are provided only for:
-
-- input-format inspection
-- preprocessing verification
-- model forward-pass testing
-- code execution and workflow testing
-
-The synthetic data must not be used for:
-
-- reproducing the performance reported in the manuscript
-- clinical interpretation
-- clinical decision-making
-- comparison with the reported ADNI results
-
-To reproduce the study results, users must obtain access to the original ADNI data and prepare a baseline clinical dataframe following the same column structure and complete-case inclusion criteria used in the study.
-
-## Input Data Format
-
-The expected input is a CSV file containing the following columns:
-
-```text
-AGE
-CDRSB
-FAQTOTAL
-MMSCORE
-BMI
-PULSE
-GENDER
-APOE4
-DIAGNOSIS
-```
-
-The expected diagnostic labels are:
-
-```text
-CN
-MCI
-AD
-```
-
-Example:
-
-```csv
-AGE,CDRSB,FAQTOTAL,MMSCORE,BMI,PULSE,GENDER,APOE4,DIAGNOSIS
-72.4,0.0,1,29,24.8,68,Male,0,CN
-76.1,4.5,12,22,23.1,74,Female,1,AD
-70.8,1.5,4,27,25.3,71,Male,1,MCI
-```
-
-## Data Preprocessing
-
-No missing-value imputation was performed in the reported experiments.
-
-Before constructing the classification tasks, samples with missing values in any of the eight selected clinical variables were excluded. The resulting complete-case dataset was then used for model training and evaluation.
-
-After complete-case filtering, preprocessing procedures that required fitted parameters were performed separately within each cross-validation fold.
-
-For Random Forest and XGBoost:
-
-- categorical variables were ordinal-encoded using an encoder fitted only on the corresponding training fold
-- continuous variables were used without standardization
-
-For the MLP:
-
-- continuous variables were standardized using a `StandardScaler` fitted only on the training subset
-- categorical variables were ordinal-encoded using an encoder fitted only on the training subset
-
-For the standard and robust FT-Transformer:
-
-- continuous variables were standardized using a `StandardScaler` fitted only on the training subset
-- categorical variables were ordinal-encoded using an encoder fitted only on the training subset
-- each clinical variable was subsequently represented as an individual feature token
-
-No information from the held-out test folds was used to estimate scaling or categorical-encoding parameters.
-
-The missing-feature conditions evaluated in this study were introduced experimentally after the complete-case dataset had been prepared. These conditions therefore represent controlled feature unavailability during evaluation rather than naturally occurring missing values in the original input data.
-
-For the robust FT-Transformer, unavailable features were represented by replacing the corresponding feature tokens with a learnable mask token.
-
-## Cross-Validation and Validation Strategy
-
-All models were evaluated using stratified five-fold cross-validation.
-
-For Random Forest and XGBoost:
-
-- four folds were used for training
-- one fold was used as the held-out test set
-- no additional validation subset was created during the final evaluation because the selected hyperparameters were fixed before the reported evaluation
-
-For the MLP, standard FT-Transformer, and robust FT-Transformer:
-
-- one fold was used as the held-out test set
-- the remaining four folds formed the outer training portion
-- 10% of the outer training portion was further separated as an internal validation set
-- the validation set was used for early stopping
-- the held-out test fold was used only for final performance evaluation
-
-The held-out test folds were not used for:
-
-- hyperparameter selection
-- early stopping
-- model selection
-- scaling parameter estimation
-- categorical encoding
-
-## Testing with Synthetic Sample Data
-
-Run the following command from the repository root:
+The reference run used Python 3.12.11, PyTorch 2.7.1+cu126, CUDA, two CPU threads, NumPy 2.2.6, pandas 3.0.5, scikit-learn 1.9.0, XGBoost 3.0.2 and Optuna 5.0.0. GPU model, driver and some ancillary library versions were not established. Prefer the original compatible environment. For a new Linux environment with Python 3.12.11:
 
 ```bash
-python -m src.test_sample_data
+python -m venv ../r2-env
+source ../r2-env/bin/activate
+python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu126
+python -m pip install -r requirements.txt
+python -m pip check
+python -c "import torch; print(torch.__version__, torch.version.cuda); assert torch.cuda.is_available(); print(torch.cuda.get_device_name())"
+python -m tests.cohort_fixture
+python -m tests.synthetic
 ```
 
-The script automatically loads:
+The smoke test exercises five inner folds for one outer fold of one task with reduced trials, epochs and repeats. Its scores are for testing only. For Windows use a short writable parent directory to avoid long temporary paths.
 
-```text
-data/sample/synthetic_clinical_sample.csv
-```
+## Data access and preparation
 
-This lightweight smoke test verifies:
+Obtain authorized ADNI access through the study's data access process. No ADNI records, trained models, predictions or partition identifiers are distributed. Create a **new private directory outside this repository**, separate from all prior runs. Place authorized copies of `ADNIMERGE.csv`, `clinical_longitudinal_wide.csv` and the historical `dataframe1.csv` there. For the wide input schema see `reconstruct()` in `src/cohort.py` and the synthetic fixture. The upstream export of the wide file is not included. Do not sort, resave or alter the historical file.
 
-- CSV loading
-- required-column validation
-- complete-case filtering
-- construction of the three classification tasks
-- tree-based preprocessing
-- neural-network preprocessing
-- MLP forward pass
-- FT-Transformer forward pass
-- robust FT-Transformer forward pass
-- training-time feature-token masking
-
-The smoke test does not perform the complete manuscript experiment and does not reproduce the reported results.
-
-## Running the Complete Training Pipeline on Synthetic Data
-
-The complete training pipeline can also be executed using the synthetic sample:
+The eligible baseline diagnoses are CN, EMCI and LMCI pooled as MCI, and AD. Screening CDR, MMSE and VITALS records and baseline FAQ are linked by participant with identity and phase checks. If the FAQ visit is absent, valid baseline FAQ is used. Height and weight are converted by recorded units before computing kg/m². Continuous features are AGE, CDRSB, FAQTOTAL, MMSCORE, BMI and PULSE. GENDER and APOE4 allele count are categorical. The historical complete-case file is authoritative for BMI. Review reported differences.
 
 ```bash
-python -m src.main_experiment \
-  --data_path data/sample/synthetic_clinical_sample.csv \
-  --output_dir results/sample_demo
+export R2_WORK="$(realpath ../private-r2)"
+unset R2_RUN R2_REPORT R2_JOINT R2_MODE
+set -e
+python -m scripts.00_prepare_data
+python -m scripts.01_generate_splits
+python -m scripts.verify_splits
 ```
 
-This command runs the full five-fold training workflow using the synthetic data. The generated metrics are only for workflow verification and must not be interpreted as manuscript results.
+Without the historical file, stage 00 writes only a private candidate and stops. Expected counts are 2,066 eligible, 1,902 complete (506 CN, 1,009 MCI, 387 AD) and 164 incomplete. Each task keeps source order. The positive classes are AD for AD vs CN and AD vs MCI, and MCI for MCI vs CN. For each task the shuffled stratified five-fold outer split uses seed 17. Inner splits use 17 plus the one-based outer fold on the development subset. In the private partition file, inner fold 0 denotes outer test. The verifier checks coverage, identities, intersections, archived sizes and the historical partition digest.
 
-## Experimental Workflow
+## Full CUDA workflow
 
-### 1. Complete-Input Experiment
-
-Script:
-
-```text
-src/main_experiment.py
-```
-
-Run:
+Only run after all input and partition checks pass. Use a fresh workspace for each independent replicate. Training may be expensive. Do not use a previous research output directory as R2_WORK.
 
 ```bash
-python -m src.main_experiment \
-  --data_path /path/to/prepared_clinical_dataframe.csv \
-  --output_dir results/main_experiment
+python -m scripts.02_nested_cv
+python -m scripts.03_reduced_features
+python -m scripts.04_joint_masking
+python -m scripts.05_natural_missingness
+python -m scripts.06_07_ablation_subgroups
+python -m scripts.08_statistical_analysis
+python -m scripts.09_generate_figures
+python -m scripts.10_generate_tables
 ```
 
-The script:
-
-- loads the prepared clinical dataframe
-- retains the eight selected clinical variables and diagnostic label
-- excludes samples containing missing values in the selected input variables
-- constructs the three binary classification tasks
-- performs stratified five-fold cross-validation
-- applies fold-specific scaling and categorical encoding where required
-- trains Random Forest
-- trains XGBoost
-- trains the MLP
-- trains the standard FT-Transformer
-- trains the robust FT-Transformer
-- evaluates complete-input performance on held-out test folds
-- saves fold-wise and summary results
-- saves Transformer checkpoints locally
-
-Locally generated outputs include:
-
-```text
-results/main_experiment/
-├── complete_input_fold_results.csv
-├── complete_input_summary.csv
-└── checkpoints/
-```
-
-Checkpoints and participant-level outputs should not be committed to the public repository.
-
-### 2. Random Missing-Feature Evaluation
-
-Script:
-
-```text
-src/random_masking.py
-```
-
-Run:
-
-```bash
-python -m src.random_masking \
-  --data_path /path/to/prepared_clinical_dataframe.csv \
-  --checkpoint_dir results/main_experiment/checkpoints \
-  --output_dir results/random_masking
-```
-
-The script evaluates trained FT-Transformer and robust FT-Transformer checkpoints under:
-
-- complete-input evaluation
-- random masking of one feature per subject
-- random masking of two features per subject
-
-For each subject, masked features are selected independently from the eight input variables.
-
-The one-feature and two-feature masking conditions are repeated 100 times.
-
-The masking applied in this evaluation is experimentally induced and is distinct from naturally occurring missing data. The original analysis dataset consists of complete cases for the eight selected clinical variables.
-
-Locally generated outputs include:
-
-```text
-results/random_masking/
-├── random_masking_repeat_results.csv
-└── random_masking_summary.csv
-```
-
-### 3. Masking-Probability Analysis
-
-Script:
-
-```text
-src/masking_probability_analysis.py
-```
-
-Run:
-
-```bash
-python -m src.masking_probability_analysis \
-  --data_path /path/to/prepared_clinical_dataframe.csv \
-  --output_dir results/masking_probability
-```
-
-The robust FT-Transformer is trained using:
-
-- `p = 0.1`
-- `p = 0.2`
-- `p = 0.3`
-
-The main experiments used `p = 0.2`.
-
-Locally generated outputs include:
-
-```text
-results/masking_probability/
-├── masking_probability_fold_results.csv
-└── masking_probability_summary.csv
-```
-
-### 4. Single-Feature Ablation
-
-Script:
-
-```text
-src/feature_ablation.py
-```
-
-Run:
-
-```bash
-python -m src.feature_ablation \
-  --data_path /path/to/prepared_clinical_dataframe.csv \
-  --checkpoint_dir results/main_experiment/checkpoints \
-  --output_dir results/feature_ablation
-```
-
-For the robust FT-Transformer, each selected feature is replaced with the learned mask token during inference.
-
-The AUROC degradation is defined as:
-
-```text
-Delta AUROC = Complete-input AUROC - Ablated-input AUROC
-```
-
-A positive value indicates a decrease in AUROC after masking the feature.
-
-Locally generated outputs include:
-
-```text
-results/feature_ablation/
-├── single_feature_ablation_fold_results.csv
-└── single_feature_ablation_summary.csv
-```
-
-### 5. Interpretability Analysis
-
-Script:
-
-```text
-src/interpretability.py
-```
-
-The interpretation analysis includes:
-
-- fold-wise SHAP value calculation
-- pooling of out-of-fold SHAP values across five folds
-- SHAP beeswarm visualization
-- CLS-to-feature attention extraction
-- averaging of attention weights across attention heads, test subjects, and cross-validation folds
-- task-specific attention heatmap visualization
-
-The public repository should contain only aggregate interpretation results and final figures. Participant-level SHAP values, subject identifiers, and raw attention values should not be committed.
-
-> Important: `src/interpretability.py` should contain the complete executable SHAP and attention implementation before public release. A placeholder-only version should not be published.
-
-## Evaluation Metrics
-
-Model performance was evaluated using:
-
-- Accuracy
-- Precision
-- Sensitivity
-- F1-score
-- AUROC
-
-Precision, sensitivity, and F1-score were macro-averaged across the two classes.
-
-Missing-feature robustness was additionally evaluated using the reduction in AUROC relative to complete-input performance.
-
-## Experimental Settings
-
-The main experimental settings were:
-
-- random seed: `17`
-- outer cross-validation: stratified five-fold cross-validation
-- internal validation ratio for neural models: `10%` of the outer training portion
-- number of input variables: `8`
-- missing-value handling: complete-case exclusion; no imputation
-- robust FT-Transformer masking probability: `0.2`
-- random masking repetitions: `100`
-- random masking conditions: zero, one, or two features per subject
-
-The final model-specific hyperparameters are defined in `src/config.py` and reported in the Supplementary Material.
-
-## Manuscript-Level Results
-
-The `results/` directory contains aggregate results reported in the manuscript:
-
-```text
-results/
-├── Table1_subject_counts.csv
-├── Table2_complete_input_results.csv
-├── Table3_random_masking_results.csv
-├── Table4_single_feature_ablation.csv
-└── supplementary/
-```
-
-These files contain only summary-level results and do not contain participant identifiers.
-
-## Figures
-
-The `figures/` directory contains the final manuscript figures:
-
-```text
-figures/
-├── Fig1_model_architecture.png
-├── Fig2a_shap_AD_vs_CN.png
-├── Fig2b_shap_AD_vs_MCI.png
-├── Fig2c_shap_MCI_vs_CN.png
-└── Fig3_attention_heatmaps.png
-```
-
-## Reproducibility
-
-All experiments used fixed random seeds.
-
-Samples with missing values in any of the eight selected clinical variables were excluded before model training and evaluation. No missing-value imputation was applied.
-
-After complete-case filtering, preprocessing parameters such as feature scaling and categorical encoding were fitted independently using the corresponding training data. Held-out test data were not used for fitting scalers, categorical encoders, model parameters, or early-stopping criteria.
-
-For random missing-feature evaluation, the same trained model checkpoint was repeatedly evaluated using different subject-specific masking patterns.
-
-The random feature masking used in the robustness experiments represents simulated feature unavailability at inference time and should not be interpreted as imputation of naturally missing clinical values.
-
-Because the original ADNI participant-level data cannot be redistributed, the synthetic dataset supports code and workflow verification only. Exact manuscript results require authorized access to the original ADNI data and the same data-preparation and complete-case selection procedures.
-
-## Notes on Restricted Data and Outputs
-
-The following items are excluded from the public repository:
-
-- raw ADNI data
-- processed participant-level ADNI data
-- participant identifiers
-- participant-level predictions
-- participant-level probabilities
-- participant-level SHAP values
-- raw subject-level attention values
-- model checkpoints trained on restricted ADNI data
-
-The following directories may be generated locally:
-
-```text
-results/main_experiment/checkpoints/
-results/random_masking/
-results/masking_probability/
-results/feature_ablation/
-results/interpretability/
-```
-
-Only aggregate, non-identifiable result files should be committed.
+Stage 02 uses full mode and extras 3 and 6. The historical run also computed unweighted controls. Manuscript tables select the balanced RF and XGB variants. LR3 is a separate weighted logistic baseline with CDRSB, FAQTOTAL and MMSCORE. Restrict interpretation of LR3 to S5. Each inner training partition fits its ordinal encoder and, except for trees, standardization. Optuna maximizes mean complete-input AUROC over five validation folds, then BACC, then earliest trial. See `propose()` for exact ranges. For masked models the first three trials share other parameters and test 0.1, 0.2 and 0.3. Each search uses 15 trials. Neural networks use AdamW, inverse-frequency cross-entropy, 100 epochs maximum and patience 10. Refit on the full outer development set for the median best epoch. The classification threshold is 0.5.
+
+For each simulated condition the same fitted model is reused. Random masks hide exactly one, two or three of eight features per subject, repeated 100 times. Metrics are averaged within fold before reporting the five-fold mean and sample SD. Fixed masks target APOE4 or the two score pairs. Stage 04 runs R8 only. The saved-model checks include the historical LR3 control, which is excluded from the main masking tables. Stage 05 separately tunes by stratified five-fold CV and refits on all eligible complete cases per task. It tests 60, 128 and 140 eligible participants respectively from the overlapping incomplete cohort. It never uses the legacy R7 ensemble.
+
+Paired comparisons use 2,000 stratified bootstrap resamples with seed 20261228. Positive differences favor RobustFT. The direction is reversed for AUROC loss. See `src/statistics.py` for S8 and the analysis-specific resampling implementations in joint, natural and interpret. The figures use exact interventional SHAP (256 subsets, 50 training and 100 test records per fold), last-layer attention, subgroup AUROC, calibration, Brier score and ECE.
+
+## Manuscript map
+
+| Item | Stage | Numerical source or output |
+|---|---|---|
+| Tables 1, 2 and S1 | 00 | Task counts, descriptive statistics and feature missingness |
+| Table 3 | 02, 10 | Complete-input weighted model summaries |
+| Table 4 | 02, 10 | Random-1/2/3 and APOE4 means |
+| Table 5 and S9 | 05 | Primary estimates and percentile intervals, 05_primary_table and 07_estimates |
+| Table 6 and S10 | 06_07 | S9_top3 and Table_S9_numeric in legacy output naming |
+| S2 | 02, 10 | Search domains in source and selected parameter summaries |
+| S3 | 02, 10 | Matched first three RobustFT trials |
+| S4 and S5 | 02, 10 | RobustFT folds and LR3 results |
+| S6 | 02, 03 | Five-feature refits compared with newly generated eight-feature folds |
+| S7 | 02, 04, 10 | Random, APOE4 and joint masks |
+| S8 | 02, 04, 08 | Paired differences and confidence intervals |
+| S11 | 06_07 | Table_S10_numeric in legacy output naming |
+| Figure 1 | None | Conceptual architecture schematic, no drawing source located |
+| Figures 2–5 | 02, 06_07, 09 | SHAP, attention, subgroup estimates and calibration |
+
+Tables are analysis-ready CSVs, not typeset replicas. To select among repeated reports set R2_RUN to the run directory name, R2_REPORT to the chosen nested report directory and R2_JOINT to the R8 ZIP path. Use one subgroup run per workspace. Keep all generated files private, including archives. See [validation instructions](docs/AUDIT.md).
 
 ## Citation
 
-Citation information will be added after publication.
-
-## License
-
-This repository is released under the MIT License. See the `LICENSE` file for details.
-
-The license applies only to the source code and repository documentation. It does not apply to the ADNI dataset or other restricted third-party data.
-
-## Acknowledgment
-
-Data collection and sharing for this project were supported by the Alzheimer's Disease Neuroimaging Initiative.
-
-## Contact
-
-Taehyeon Yun  
-Department of Data Engineering  
-Pukyong National University  
-Busan, Republic of Korea  
-Email: ytae1014@pukyong.ac.kr
+*Robust Classification of Cognitive Status with Missing Clinical Features*. Biomedicines, second revision manuscript. Publication details and DOI pending.
